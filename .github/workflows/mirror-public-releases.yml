@@ -1,0 +1,116 @@
+name: Mirror verified public Recorder release assets
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror-public-releases.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: recorder-public-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify and copy public release assets only
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess, tempfile, urllib.parse, urllib.request
+          M = json.loads("{\"source\":\"gguntama-mk2/gguntama-mk2.github.io\",\"target\":\"gguntama-mk2/project-t-recorder-releases\",\"target_commit\":\"9d582557467ad5c8c2af76a83bac8cd0479170ae\",\"latest\":\"recorder-v1.0.1\",\"releases\":[{\"tag\":\"recorder-v1.0.1\",\"assets\":[{\"name\":\"ProjectTRecorderSetup-1.0.1.exe\",\"bytes\":196682313,\"sha256\":\"774568ca251aed790d8ffd6d1b4acb21977ddc6551ae6464141ac4c7786caeaa\",\"downloads\":28}]},{\"tag\":\"recorder-v1.0.0\",\"assets\":[{\"name\":\"ProjectTRecorderSetup-1.0.0.exe\",\"bytes\":183494425,\"sha256\":\"782558a6369d61932bf1fddbe2d7a340dc57bd6de2bf59237d9b712f2cddf3f8\",\"downloads\":2}]},{\"tag\":\"recorder-v0.7.0\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":35718141,\"sha256\":\"6098232a3d667a350079dbae71084787368bc502ad523cdb7fb43ae684dcc75a\",\"downloads\":3}]},{\"tag\":\"recorder-manual-v0.6.3\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.6.3.exe\",\"bytes\":34723883,\"sha256\":\"b569f9080966723f0d80ce79a0350704515980bb4daaf25e45580c5bcd072074\",\"downloads\":4}]},{\"tag\":\"recorder-manual-v0.6.1\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.6.1.exe\",\"bytes\":36909125,\"sha256\":\"cc82b1a21a9ea17a913405d3aa44d04fa24ec403552dc6e1532cc70c311c18c7\",\"downloads\":3}]},{\"tag\":\"recorder-manual-v0.6.0\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.6.0.exe\",\"bytes\":27561626,\"sha256\":\"1445bbe97079f7a3782b4e03877bc14aefa9e9be5ffc67d98a1ca296e90d4130\",\"downloads\":2}]},{\"tag\":\"recorder-manual-v0.5.10\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.5.10_UIReadinessA04.exe\",\"bytes\":27481312,\"sha256\":\"3c75d7d1d454a6fcb01c1840976506aedd760ae0bfa09450104e865a7e8f82cd\",\"downloads\":5}]},{\"tag\":\"recorder-manual-v0.5.8\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.5.8.exe\",\"bytes\":28006527,\"sha256\":\"13e050cb6100e6d31e05d92af4103aa649c89d16be07c2fc84ba235c94c3ffa7\",\"downloads\":4}]},{\"tag\":\"recorder-manual-v0.5.6\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.5.6.exe\",\"bytes\":27998748,\"sha256\":\"1e9ef1b5bceb09d9de34b52839fe4489192da8161754a2deddedbb7afb82c9f3\",\"downloads\":4}]},{\"tag\":\"recorder-manual-v0.5.5\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup_0.5.5.exe\",\"bytes\":27992644,\"sha256\":\"67093d3aa6b1052c1e9e4f021e9a47864ab8fa19574d3a2cbbef28052543a34e\",\"downloads\":6}]},{\"tag\":\"recorder-v0.5.3\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":27908488,\"sha256\":\"3f2bb7f6fa35aa5abc928a16190c1502bba77148b0b71dbeb5b114da4040ff65\",\"downloads\":6},{\"name\":\"PROJECT_T_Recorder_Setup_0.5.3.exe\",\"bytes\":27908488,\"sha256\":\"3f2bb7f6fa35aa5abc928a16190c1502bba77148b0b71dbeb5b114da4040ff65\",\"downloads\":2}]},{\"tag\":\"recorder-v0.5.2\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":27863424,\"sha256\":\"2fc2c14ea5d70ad19504c6c54ab2f0064288ca3df3685916eb511053fa930d79\",\"downloads\":3},{\"name\":\"PROJECT_T_Recorder_Setup_0.5.2.exe\",\"bytes\":27863424,\"sha256\":\"2fc2c14ea5d70ad19504c6c54ab2f0064288ca3df3685916eb511053fa930d79\",\"downloads\":1}]},{\"tag\":\"recorder-v0.5.1\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":27867443,\"sha256\":\"7672ad29e0ede24689128b4bbbb34bd789ddd6ec23d09f82989802a81943e769\",\"downloads\":2},{\"name\":\"PROJECT_T_Recorder_Setup_0.5.1.exe\",\"bytes\":27867443,\"sha256\":\"7672ad29e0ede24689128b4bbbb34bd789ddd6ec23d09f82989802a81943e769\",\"downloads\":0}]},{\"tag\":\"recorder-v0.5.0\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":27857128,\"sha256\":\"4132a6fc5503815af6697a97014d5162ce139164dbd365bcf25dd5d5b3611918\",\"downloads\":2},{\"name\":\"PROJECT_T_Recorder_Setup_0.5.0.exe\",\"bytes\":27857128,\"sha256\":\"4132a6fc5503815af6697a97014d5162ce139164dbd365bcf25dd5d5b3611918\",\"downloads\":1}]},{\"tag\":\"recorder-v0.4.1\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":26301424,\"sha256\":\"046893f628960703d997a983f3578aff649bcfb18dd34cef1ab42a80874f5b63\",\"downloads\":1},{\"name\":\"PROJECT_T_Recorder_Setup_0.4.1.exe\",\"bytes\":26301424,\"sha256\":\"046893f628960703d997a983f3578aff649bcfb18dd34cef1ab42a80874f5b63\",\"downloads\":1}]},{\"tag\":\"recorder-v0.4.0\",\"assets\":[{\"name\":\"PROJECT_T_Recorder_Setup.exe\",\"bytes\":26305569,\"sha256\":\"ecef24233ebb72171981bdfdd0e01034231bde1a95fb1ee84294e627af9bbe7a\",\"downloads\":1},{\"name\":\"PROJECT_T_Recorder_Setup_0.4.0.exe\",\"bytes\":26305569,\"sha256\":\"ecef24233ebb72171981bdfdd0e01034231bde1a95fb1ee84294e627af9bbe7a\",\"downloads\":1}]}]}")
+          SRC, DST = M["source"], M["target"]
+          assert os.environ["GITHUB_REPOSITORY"] == DST, "wrong target"
+          assert os.environ.get("GH_TOKEN"), "target token missing"
+          def req_json(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","User-Agent":"PROJECT-T-public-release-mirror"}), timeout=60) as response:
+                  return json.load(response)
+          def api(method, endpoint, payload=None):
+              args = ["gh","api","--method",method,endpoint]
+              if payload is not None: args += ["--input","-"]
+              p = subprocess.run(args,input=json.dumps(payload) if payload is not None else None,text=True,capture_output=True)
+              if p.returncode: raise RuntimeError(f"Target API {method} failed: {endpoint}: {p.stderr[:400]}")
+              return json.loads(p.stdout)
+          def target_releases():
+              data = api("GET", f"repos/{DST}/releases?per_page=100")
+              assert len(data)<100, "target pagination required"
+              assert len({r["tag_name"] for r in data})==len(data), "duplicate target tag"
+              return {r["tag_name"]:r for r in data}
+          def attest(r, spec, partial=False):
+              actual={x["name"]:x for x in r["assets"]}
+              expected={x["name"]:x for x in spec["assets"]}
+              assert len(actual)==len(r["assets"]), "duplicate asset"
+              assert set(actual)<=set(expected), "unexpected published asset"
+              if not partial: assert set(actual)==set(expected), "missing asset"
+              for n,a in actual.items():
+                  e=expected[n]
+                  assert a["size"]==e["bytes"] and a.get("digest")=="sha256:"+e["sha256"] and a["state"]=="uploaded", f"asset mismatch {spec['tag']}/{n}"
+              return actual
+          def transfer(url, path, spec):
+              h=hashlib.sha256(); n=0
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"PROJECT-T-public-release-mirror"}),timeout=120) as obj:
+                  u=urllib.parse.urlparse(obj.geturl())
+                  assert u.scheme=="https" and (u.hostname=="github.com" or u.hostname.endswith(".githubusercontent.com")), "unexpected download host"
+                  with path.open("xb") as f:
+                      while True:
+                          b=obj.read(1024*1024)
+                          if not b: break
+                          n+=len(b); assert n<=spec["bytes"], "oversize asset"
+                          h.update(b); f.write(b)
+              assert n==spec["bytes"] and h.hexdigest()==spec["sha256"], "source checksum mismatch"
+          source=req_json(f"https://api.github.com/repos/{SRC}/releases?per_page=100")
+          assert len(source)<100, "source pagination required"
+          source = {x["tag_name"]:x for x in source if not x["draft"]}
+          specs={x["tag"]:x for x in M["releases"]}
+          assert set(source)==set(specs), "source release inventory changed; no copy"
+          assert req_json(f"https://api.github.com/repos/{SRC}/releases/latest")["tag_name"]==M["latest"], "source latest changed"
+          for tag,e in specs.items():
+              assert re.fullmatch(r"recorder-[A-Za-z0-9._-]+",tag)
+              attest(source[tag],e)
+              assert not source[tag]["draft"]
+              for a in source[tag]["assets"]:
+                  n=a["name"]
+                  assert re.fullmatch(r"[A-Za-z0-9._-]+\.exe", n)
+                  expect=f"https://github.com/{SRC}/releases/download/{tag}/{n}"
+                  assert a["browser_download_url"]==expect, "source download URL changed"
+          target=target_releases()
+          assert set(target)<=set(specs), "unknown target releases; no mutation"
+          for tag,r in target.items(): attest(r,specs[tag],partial=r["draft"])
+          # Only source public releases are mirrored. Source commits, draft releases, source archives and secrets are never copied.
+          for tag,e in specs.items():
+              sr=source[tag]
+              if tag not in target:
+                  target[tag]=api("POST",f"repos/{DST}/releases",{"tag_name":tag,"target_commitish":M["target_commit"],"name":sr.get("name") or tag,"body":sr.get("body") or "","draft":True,"prerelease":bool(sr["prerelease"]),"make_latest":"false"})
+              r=target[tag]
+              assert r.get("name")== (sr.get("name") or tag) and (r.get("body") or "")==(sr.get("body") or "") and bool(r["prerelease"])==bool(sr["prerelease"]), "target release metadata mismatch"
+              have=attest(r,e,partial=r["draft"])
+              for a in e["assets"]:
+                  if a["name"] in have: continue
+                  assert r["draft"], "refuse to mutate published release"
+                  url=next(x["browser_download_url"] for x in sr["assets"] if x["name"]==a["name"])
+                  with tempfile.TemporaryDirectory() as tmp:
+                      path=pathlib.Path(tmp)/a["name"]
+                      transfer(url,path,a)
+                      subprocess.run(["gh","release","upload",tag,str(path),"--repo",DST],check=True)
+                  r=target_releases()[tag]
+                  attest(r,e,partial=True)
+              target[tag]=target_releases()[tag]
+              attest(target[tag],e)
+              print(f"VERIFIED {tag} {len(e['assets'])}/{len(e['assets'])}",flush=True)
+          # All target assets must match before publishing the first draft.
+          target=target_releases()
+          assert set(target)==set(specs)
+          for tag,e in specs.items(): attest(target[tag],e)
+          for tag in [x["tag"] for x in reversed(M["releases"]) if x["tag"]!=M["latest"]]+[M["latest"]]:
+              r=target[tag]
+              if r["draft"]:
+                  api("PATCH",f"repos/{DST}/releases/{r['id']}",{"draft":False,"make_latest":"true" if tag==M["latest"] else "false"})
+          target=target_releases()
+          for tag,e in specs.items():
+              assert not target[tag]["draft"]; attest(target[tag],e)
+          assert api("GET",f"repos/{DST}/releases/latest")["tag_name"]==M["latest"]
+          print("PUBLIC_MIRROR_OK 16 releases 22 assets 954775696 bytes",flush=True)
+          PY
